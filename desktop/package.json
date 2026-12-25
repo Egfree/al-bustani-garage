@@ -1,0 +1,36 @@
+{
+  "name": "al-bustani-garage-desktop",
+  "version": "1.0.0",
+  "description": "البستاني جراج - نظام محاسبة قطع غيار الموتوسيكلات",
+  "main": "main.js",
+  "author": "Al-Bustani",
+  "license": "MIT",
+  "scripts": {
+    "build": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.albustani.garage",
+    "productName": "Al-Bustani Garage",
+    "artifactName": "al-bustani-garage-windows.exe",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "al-bustani-garage-windows.exe"
+    }
+  }
+}
