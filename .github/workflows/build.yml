@@ -27,10 +27,27 @@ jobs:
           if [ ! -f release.keystore ]; then
             keytool -genkeypair -v -keystore release.keystore -storetype PKCS12 -alias albustani -keyalg RSA -keysize 2048 -validity 10000 -storepass alBustani2025 -keypass alBustani2025 -dname "CN=AlBustani Garage, OU=Mobile, O=AlBustani, L=Cairo, C=EG"
           fi
-      - name: Accept Android licenses
-        run: yes | sdkmanager --licenses || true
-      - name: Install SDK Platform 34
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Setup Android SDK 34
+        run: |
+          SDK_DIR="$ANDROID_HOME"
+          if [ -z "$SDK_DIR" ] || [ ! -d "$SDK_DIR" ]; then SDK_DIR="/usr/local/lib/android/sdk"; fi
+          if [ ! -d "$SDK_DIR" ]; then SDK_DIR="$HOME/android-sdk"; mkdir -p "$SDK_DIR"; fi
+          SDKM=$(find "$SDK_DIR" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          if [ -z "$SDKM" ]; then
+            echo "Downloading cmdline-tools..."
+            mkdir -p /tmp/cmdtools
+            curl -fSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools/tools.zip
+            unzip -q -o /tmp/cmdtools/tools.zip -d /tmp/cmdtools
+            mkdir -p "$SDK_DIR/cmdline-tools/latest"
+            cp -r /tmp/cmdtools/cmdline-tools/. "$SDK_DIR/cmdline-tools/latest/"
+            SDKM="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "Using sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses || true
+          "$SDKM" --install "platforms;android-34" "build-tools;34.0.0"
+          echo "sdk.dir=$SDK_DIR" > local.properties
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
