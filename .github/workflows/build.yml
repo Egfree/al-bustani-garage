@@ -1,0 +1,91 @@
+name: Build Al-Bustani APK and EXE
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag'
+        required: false
+        default: 'v1.0.0'
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Restore signing keystore cache
+        uses: actions/cache@v4
+        with:
+          path: release.keystore
+          key: albustani-release-keystore-v1
+      - name: Ensure release keystore exists
+        run: |
+          if [ ! -f release.keystore ]; then
+            keytool -genkeypair -v -keystore release.keystore -storetype PKCS12 -alias albustani -keyalg RSA -keysize 2048 -validity 10000 -storepass alBustani2025 -keypass alBustani2025 -dname "CN=AlBustani Garage, OU=Mobile, O=AlBustani, L=Cairo, C=EG"
+          fi
+      - name: Accept Android licenses
+        run: yes | sdkmanager --licenses || true
+      - name: Install SDK Platform 34
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build signed APK
+        env:
+          KS_PASS: alBustani2025
+        run: |
+          gradle assembleRelease --no-daemon --stacktrace
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/al-bustani-garage.apk
+          ls -la dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist/al-bustani-garage.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Copy app web bundle
+        shell: pwsh
+        run: Copy-Item app/src/main/assets/index.html desktop/index.html -Force
+      - name: Install Electron deps and build portable EXE
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win portable --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: desktop/dist/al-bustani-garage-windows.exe
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-exe
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || 'v1.0.0' }}
+          name: Al-Bustani Garage v1.0.0
+          body: |
+            ## البستاني جراج — Al-Bustani Garage
+            - **Android APK**: `al-bustani-garage.apk` (اسم التطبيق على الهاتف: البستاني جراج)
+            - **Windows App**: `al-bustani-garage-windows.exe` (نسخة الكمبيوتر — تعمل مباشرة بدون تثبيت)
+          files: dist/*
+          make_latest: true
