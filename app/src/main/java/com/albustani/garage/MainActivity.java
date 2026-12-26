@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String saveFile(String filename, String content, String mimeType) {
             try {
-                String safe = filename == null ? "export.txt" : filename.replaceAll("[/\\:*?"<>|]", "_");
+                String safe = filename == null ? "export.txt" : filename.replaceAll("[\\\\/:*?\"<>|]", "_");
                 byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
                 String mime = (mimeType == null || mimeType.isEmpty()) ? "text/plain" : mimeType;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
