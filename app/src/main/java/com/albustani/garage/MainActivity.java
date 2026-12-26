@@ -16,7 +16,7 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.view.ViewGroup;
-import android.webkit.FileChooserParams;
+import android.webkit.WebChromeClient.FileChooserParams;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
